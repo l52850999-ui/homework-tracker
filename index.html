@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="作業登記" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>作業繳交快速登記表</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --line: #111111;
+      --hover-bg: #f5f5f5;
+      --active-bg: #eeeeee;
+      --btn-bg: #ffffff;
+      --btn-hover: #f0f0f0;
+      --red: #dc2626;
+      --green: #16a34a;
+      --overlay: rgba(0, 0, 0, 0.45);
+    }
+
+    body.dark {
+      --bg: #000000;
+      --surface: #000000;
+      --text: #ffedd5;
+      --muted: #fdba74;
+      --line: #f97316;
+      --hover-bg: #1c1008;
+      --active-bg: #2a1506;
+      --btn-bg: #000000;
+      --btn-hover: #271306;
+      --red: #ef4444;
+      --green: #22c55e;
+      --overlay: rgba(0, 0, 0, 0.75);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px 20px 80px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.2s ease;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 0.8125rem;
+    }
+
+    /* 上層：班級／科目清單區塊（次要功能，清晰可收納） */
+    .class-section {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 10px 14px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .class-section.is-collapsed {
+      padding: 8px 14px;
+    }
+
+    .class-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .class-section.is-collapsed .class-section-header {
+      margin-bottom: 0;
+    }
+
+    .class-section.is-collapsed .class-section-actions,
+    .class-section.is-collapsed .class-tabs,
+    .class-section.is-collapsed .seat-lookup-box {
+      display: none;
+    }
+
+    .class-section-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .collapse-chevron {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .class-section-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .class-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .class-tab {
+      appearance: none;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .class-tab:hover {
+      background: var(--hover-bg);
+    }
+
+    .class-tab.is-active {
+      background: var(--active-bg);
+      font-weight: 700;
+      box-shadow: inset 3px 0 0 var(--line);
+    }
+
+    .class-tab-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* 班級清單內的「座號缺交查詢」區塊 */
+    .seat-lookup-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1.5px solid var(--line);
+    }
+
+    .seat-lookup-box.is-hidden {
+      display: none;
+    }
+
+    .seat-lookup-hint {
+      margin: 0 0 10px;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .seat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seat-pill {
+      appearance: none;
+      position: relative;
+      min-width: 38px;
+      height: 34px;
+      padding: 0 8px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .seat-pill:hover {
+      background: var(--hover-bg);
+    }
+
+    .seat-pill.is-selected {
+      background: var(--active-bg);
+      font-weight: 700;
+      box-shadow: inset 0 -2px 0 var(--line);
+    }
+
+    .seat-pill-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--red);
+    }
+
+    .seat-detail-panel {
+      margin-top: 12px;
+      border: 1.5px solid var(--line);
+      padding: 12px;
+      background: var(--surface);
+    }
+
+    .seat-detail-title {
+      margin: 0 0 8px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    .seat-missing-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .seat-missing-item-btn {
+      appearance: none;
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 5px 10px;
+      font-size: 0.8125rem;
+      font-family: inherit;
+      font-weight: 500;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .seat-missing-item-btn:hover {
+      background: var(--hover-bg);
+    }
+
+    .seat-no-missing {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    /* 下層：作業登記主區塊（寬敞可操作） + 右側作業一覽（次要可收納） */
+    .page-layout {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .container {
+      flex: 1;
+      min-width: 0;
+      max-width: 820px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .homework-list {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .homework-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 表格上方獨立一列：登打作業品項 */
+    .homework-header-row {
+      display: flex;
+      align-items: stretch;
+      border: 1.5px solid var(--line);
+      border-bottom: none;
+      background: var(--surface);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .homework-title-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      padding: 10px 12px;
+    }
+
+    .homework-title-input::placeholder {
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      white-space: nowrap;
+      border-left: 1.5px solid var(--line);
+    }
+
+    .stat-done {
+      color: var(--green);
+    }
+
+    .stat-total {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .header-action-btn {
+      appearance: none;
+      border: none;
+      border-left: 1.5px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      padding: 0 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .header-action-btn:hover {
+      background: var(--hover-bg);
+      color: var(--text);
+    }
+
+    /* 6 欄動態格數 */
+    .grid-6x6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      border-top: 1.5px solid var(--line);
+      border-left: 1.5px solid var(--line);
+      transition: border-color 0.2s ease;
+    }
+
+    .cell {
+      position: relative;
+      aspect-ratio: 1 / 0.84;
+      min-height: 52px;
+      border-right: 1.5px solid var(--line);
+      border-bottom: 1.5px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      padding: 0;
+      transition: background-color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .cell:hover {
+      background: var(--hover-bg);
+    }
+
+    .cell-number {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-size: 0.7rem;
+      line-height: 1;
+      font-weight: 500;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .cell-mark {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 54%;
+      height: 54%;
+      pointer-events: none;
+    }
+
+    .cell-mark svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .mark-done {
+      color: var(--green);
+    }
+
+    /* 表格右下角按鈕列 */
+    .card-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .card-footer .btn {
+      padding: 7px 14px;
+    }
+
+    .btn-all-done:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* 右側功能列（次要功能，清晰可收納） */
+    .side-panel {
+      width: 232px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 18px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 10px 12px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .side-panel.is-collapsed {
+      width: auto;
+      padding: 8px 12px;
+    }
+
+    .side-panel-header {
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-bottom: 1.5px solid var(--line);
+      padding: 0 0 10px 0;
+      margin-bottom: 12px;
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .side-panel-header:hover {
+      opacity: 0.78;
+    }
+
+    .side-panel.is-collapsed .side-panel-header {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .side-panel-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .side-hw-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: calc(100vh - 180px);
+      overflow-y: auto;
+    }
+
+    .side-panel.is-collapsed .side-hw-list {
+      display: none;
+    }
+
+    .side-hw-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 1.5px solid var(--line);
+      padding: 8px 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .side-hw-item:hover {
+      background: var(--hover-bg);
+    }
+
+    .side-hw-item.is-active {
+      background: var(--active-bg);
+      box-shadow: inset 4px 0 0 var(--line);
+      padding-left: 12px;
+    }
+
+    .side-hw-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .side-hw-item.is-active .side-hw-name {
+      font-weight: 700;
+    }
+
+    .side-hw-counts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* 畫面右下角：淺色／深色模式按鈕 */
+    .theme-toggle-btn {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      font-weight: 500;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    /* 站內 Modal（建立／編輯班級或科目） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 18px;
+    }
+
+    .modal-title {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .form-input {
+      width: 100%;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9375rem;
+      padding: 8px 10px;
+      outline: none;
+      border-radius: 4px;
+    }
+
+    .form-error {
+      margin: 4px 0 0;
+      font-size: 0.8125rem;
+      color: var(--red);
+      min-height: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .modal-message {
+      margin: 0 0 12px;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
+
+    .btn-danger {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .btn-confirm-done {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    @media (max-width: 860px) {
+      .page-layout {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .container {
+        max-width: 100%;
+      }
+      .side-panel,
+      .side-panel.is-collapsed {
+        width: 100%;
+        position: static;
+      }
+      .side-hw-list {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 16px 10px 80px;
+      }
+      .cell {
+        aspect-ratio: 1 / 1;
+        min-height: 44px;
+      }
+      .cell-number {
+        top: 3px;
+        left: 4px;
+        font-size: 0.65rem;
+      }
+      .header-stats {
+        padding: 0 8px;
+        gap: 6px;
+        font-size: 0.8125rem;
+      }
+      .header-action-btn {
+        padding: 0 8px;
+      }
+      .theme-toggle-btn {
+        right: 12px;
+        bottom: 12px;
+        padding: 7px 12px;
+        font-size: 0.8125rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 上層：班級／科目清單與座號缺交查詢 -->
+    <section id="classSection" class="class-section" aria-label="班級或科目清單">
+      <div id="classSectionHeader" class="class-section-header" title="點擊收納或展開班級／科目清單">
+        <h2 id="classSectionTitle" class="class-section-title"><span class="collapse-chevron">▾</span><span>班級／科目清單</span></h2>
+        <div class="class-section-actions">
+          <button type="button" id="toggleSeatLookupBtn" class="btn btn-sm">座號一覽</button>
+          <button type="button" id="editClassBtn" class="btn btn-sm">編輯</button>
+          <button type="button" id="deleteClassBtn" class="btn btn-sm">刪除</button>
+          <button type="button" id="addClassBtn" class="btn btn-sm">＋ 新增班級／科目</button>
+        </div>
+      </div>
+
+      <div id="classTabs" class="class-tabs"></div>
+
+      <div id="seatLookupBox" class="seat-lookup-box is-hidden">
+        <p class="seat-lookup-hint">點選座號，即可查看該座號目前尚未繳交（空白）的作業品項：</p>
+        <div id="seatPills" class="seat-pills"></div>
+        <div id="seatDetailPanel" class="seat-detail-panel" style="display: none;"></div>
+      </div>
+    </section>
+
+    <!-- 下層：作業繳交記錄與右側作業一覽 -->
+    <div class="page-layout">
+      <div class="container">
+        <header class="top-bar">
+          <h1 id="currentClassHeading" class="app-title">作業繳交登記</h1>
+          <button type="button" id="addHomeworkBtn" class="btn">＋ 新增作業</button>
+        </header>
+
+        <main id="homeworkList" class="homework-list"></main>
+      </div>
+
+      <aside id="sidePanel" class="side-panel" aria-label="作業一覽功能列">
+        <button type="button" id="sidePanelHeaderBtn" class="side-panel-header" aria-expanded="true" title="點擊收納或展開作業一覽">
+          <span class="side-panel-title"><span id="sidePanelChevron" class="collapse-chevron">▾</span> 作業一覽</span>
+        </button>
+        <div id="sideHomeworkList" class="side-hw-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <button type="button" id="themeToggleBtn" class="theme-toggle-btn">淺色／深色模式</button>
+
+  <!-- 新增／編輯班級或科目 Modal -->
+  <div id="classModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="classModalTitle">
+    <div class="modal-dialog">
+      <h3 id="classModalTitle" class="modal-title">新增班級／科目</h3>
+      <form id="classModalForm">
+        <div class="form-group">
+          <label for="classNameInput" class="form-label">班級／科目名稱</label>
+          <input type="text" id="classNameInput" class="form-input" placeholder="例如：五年一班 國語" />
+        </div>
+        <div class="form-group">
+          <label for="classCountInput" class="form-label">班級人數（1～60 人）</label>
+          <input type="number" id="classCountInput" class="form-input" min="1" max="60" value="36" />
+        </div>
+        <p id="classFormError" class="form-error"></p>
+        <div class="modal-actions">
+          <button type="button" id="cancelClassModalBtn" class="btn btn-sm">取消</button>
+          <button type="submit" class="btn btn-sm">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 刪除班級確認跳窗 -->
+  <div id="deleteClassModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteClassModalTitle">
+    <div class="modal-dialog">
+      <h3 id="deleteClassModalTitle" class="modal-title">刪除班級確認</h3>
+      <p id="deleteClassModalMessage" class="modal-message">是否確定要刪除班級資料？</p>
+      <div class="modal-actions">
+        <button type="button" id="cancelDeleteClassBtn" class="btn btn-sm">取消</button>
+        <button type="button" id="confirmDeleteClassBtn" class="btn btn-sm btn-danger">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全班繳交確認跳窗 -->
+  <div id="allDoneModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="allDoneModalTitle">
+    <div class="modal-dialog">
+      <h3 id="allDoneModalTitle" class="modal-title">全班繳交確認</h3>
+      <p id="allDoneModalMessage" class="modal-message">確認全班繳交嗎？</p>
+      <div class="modal-actions">
+        <button type="button" id="cancelAllDoneBtn" class="btn btn-sm">取消</button>
+        <button type="button" id="confirmAllDoneBtn" class="btn btn-sm btn-confirm-done">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 裝置系統使用提示跳窗（加到主畫面／加入書籤） -->
+  <div id="installHintModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installHintTitle">
+    <div class="modal-dialog">
+      <h3 id="installHintTitle" class="modal-title">快速開啟提示</h3>
+      <p id="installHintMessage" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="laterInstallHintBtn" class="btn btn-sm">稍後提醒</button>
+        <button type="button" id="dismissInstallHintBtn" class="btn btn-sm btn-confirm-done">已完成，不再顯示</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const V2_STORAGE_KEY = 'teacher_homework_classes_v2';
+      const V1_STORAGE_KEY = 'teacher_homework_tracker_v1';
+      const V1_ACTIVE_ID_KEY = 'teacher_homework_active_id_v1';
+      const THEME_KEY = 'teacher_homework_theme_v1';
+      const SIDE_COLLAPSED_KEY = 'teacher_homework_side_collapsed_v1';
+      const INSTALL_HINT_DISMISSED_KEY = 'teacher_homework_install_hint_dismissed_v1';
+      const CLASS_COLLAPSED_KEY = 'teacher_homework_class_collapsed_v1';
+      const DEFAULT_STUDENT_COUNT = 36;
+
+      // 資料結構：classes = [{ id, name, studentCount, activeHomeworkId, homeworks: [{ id, title, collapsed, cells }] }]
+      let classes = [];
+      let activeClassId = null;
+      let sidePanelCollapsed = false;
+      let classSectionCollapsed = false;
+      let seatLookupOpen = false;
+      let selectedSeatNumber = null;
+      let modalMode = 'create'; // 'create' | 'edit'
+
+      function safeGetStorage(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (e) {
+          // 忽略瀏覽器限制
+        }
+      }
+
+      function clampStudentCount(n) {
+        const num = parseInt(n, 10);
+        if (isNaN(num) || num < 1) return DEFAULT_STUDENT_COUNT;
+        if (num > 60) return 60;
+        return num;
+      }
+
+      function createHomework(title = '', studentCount = DEFAULT_STUDENT_COUNT) {
+        return {
+          id: 'hw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          title: title,
+          collapsed: false,
+          cells: Array(studentCount).fill(0)
+        };
+      }
+
+      function createClass(name = '預設班級', studentCount = DEFAULT_STUDENT_COUNT) {
+        const count = clampStudentCount(studentCount);
+        const firstHw = createHomework('', count);
+        return {
+          id: 'cls_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: name,
+          studentCount: count,
+          activeHomeworkId: firstHw.id,
+          homeworks: [firstHw]
+        };
+      }
+
+      function normalizeCells(cells, targetCount) {
+        const arr = Array.isArray(cells) ? cells : [];
+        const result = [];
+        for (let i = 0; i < targetCount; i++) {
+          const v = arr[i];
+          result.push(v === 2 ? 2 : 0);
+        }
+        return result;
+      }
+
+      function getActiveClass() {
+        return classes.find((c) => c.id === activeClassId) || classes[0];
+      }
+
+      function ensureValidSelection() {
+        if (classes.length === 0) {
+          classes = [createClass('預設班級', DEFAULT_STUDENT_COUNT)];
+        }
+        if (!classes.some((c) => c.id === activeClassId)) {
+          activeClassId = classes[0].id;
+        }
+        const cls = getActiveClass();
+        if (!Array.isArray(cls.homeworks) || cls.homeworks.length === 0) {
+          cls.homeworks = [createHomework('', cls.studentCount)];
+        }
+        if (!cls.homeworks.some((hw) => hw.id === cls.activeHomeworkId)) {
+          cls.activeHomeworkId = cls.homeworks[0].id;
+        }
+        if (selectedSeatNumber !== null && (selectedSeatNumber < 1 || selectedSeatNumber > cls.studentCount)) {
+          selectedSeatNumber = null;
+        }
+      }
+
+      function loadState() {
+        sidePanelCollapsed = safeGetStorage(SIDE_COLLAPSED_KEY) === 'true';
+        classSectionCollapsed = safeGetStorage(CLASS_COLLAPSED_KEY) === 'true';
+
+        const rawV2 = safeGetStorage(V2_STORAGE_KEY);
+        if (rawV2) {
+          try {
+            const parsed = JSON.parse(rawV2);
+            if (parsed && Array.isArray(parsed.classes) && parsed.classes.length > 0) {
+              classes = parsed.classes.map((c) => {
+                const count = clampStudentCount(c.studentCount);
+                const hws = Array.isArray(c.homeworks) && c.homeworks.length > 0
+                  ? c.homeworks.map((hw) => ({
+                      id: String(hw.id || ('hw_' + Math.random().toString(36).slice(2, 7))),
+                      title: typeof hw.title === 'string' ? hw.title : '',
+                      collapsed: Boolean(hw.collapsed),
+                      cells: normalizeCells(hw.cells, count)
+                    }))
+                  : [createHomework('', count)];
+                return {
+                  id: String(c.id || ('cls_' + Math.random().toString(36).slice(2, 7))),
+                  name: typeof c.name === 'string' && c.name.trim() ? c.name.trim() : '未命名班級',
+                  studentCount: count,
+                  activeHomeworkId: c.activeHomeworkId || hws[0].id,
+                  homeworks: hws
+                };
+              });
+              activeClassId = parsed.activeClassId || classes[0].id;
+              ensureValidSelection();
+              return;
+            }
+          } catch (e) {
+            // 忽略解析失敗並嘗試讀取舊版資料
+          }
+        }
+
+        // 相容遷移 v1 資料
+        const rawV1 = safeGetStorage(V1_STORAGE_KEY);
+        const savedV1ActiveId = safeGetStorage(V1_ACTIVE_ID_KEY);
+        if (rawV1) {
+          try {
+            const parsedV1 = JSON.parse(rawV1);
+            if (Array.isArray(parsedV1) && parsedV1.length > 0) {
+              const hws = parsedV1.map((hw) => ({
+                id: String(hw.id || ('hw_' + Math.random().toString(36).slice(2, 7))),
+                title: typeof hw.title === 'string' ? hw.title : '',
+                collapsed: Boolean(hw.collapsed),
+                cells: normalizeCells(hw.cells, DEFAULT_STUDENT_COUNT)
+              }));
+              const cls = {
+                id: 'cls_default',
+                name: '預設班級',
+                studentCount: DEFAULT_STUDENT_COUNT,
+                activeHomeworkId: savedV1ActiveId || hws[0].id,
+                homeworks: hws
+              };
+              classes = [cls];
+              activeClassId = cls.id;
+              ensureValidSelection();
+              saveState();
+              return;
+            }
+          } catch (e) {
+            // 忽略舊版資料錯誤
+          }
+        }
+
+        classes = [createClass('預設班級', DEFAULT_STUDENT_COUNT)];
+        activeClassId = classes[0].id;
+        ensureValidSelection();
+      }
+
+      function saveState() {
+        safeSetStorage(V2_STORAGE_KEY, JSON.stringify({
+          activeClassId: activeClassId,
+          classes: classes
+        }));
+      }
+
+      function applySidePanelState() {
+        const sidePanel = document.getElementById('sidePanel');
+        const headerBtn = document.getElementById('sidePanelHeaderBtn');
+        const chevron = document.getElementById('sidePanelChevron');
+        if (sidePanelCollapsed) {
+          sidePanel.classList.add('is-collapsed');
+          headerBtn.setAttribute('aria-expanded', 'false');
+          if (chevron) chevron.textContent = '▸';
+        } else {
+          sidePanel.classList.remove('is-collapsed');
+          headerBtn.setAttribute('aria-expanded', 'true');
+          if (chevron) chevron.textContent = '▾';
+        }
+        safeSetStorage(SIDE_COLLAPSED_KEY, String(sidePanelCollapsed));
+      }
+
+      function applyClassSectionState() {
+        const classSection = document.getElementById('classSection');
+        const titleEl = document.getElementById('classSectionTitle');
+        const cls = getActiveClass();
+        if (classSectionCollapsed) {
+          classSection.classList.add('is-collapsed');
+          const label = cls ? `班級／科目清單（${cls.name} · ${cls.studentCount}人）` : '班級／科目清單';
+          titleEl.innerHTML = `<span class="collapse-chevron">▸</span><span></span>`;
+          titleEl.lastElementChild.textContent = label;
+        } else {
+          classSection.classList.remove('is-collapsed');
+          titleEl.innerHTML = `<span class="collapse-chevron">▾</span><span>班級／科目清單</span>`;
+        }
+        safeSetStorage(CLASS_COLLAPSED_KEY, String(classSectionCollapsed));
+      }
+
+      function applyTheme(isDark) {
+        if (isDark) {
+          document.body.classList.add('dark');
+        } else {
+          document.body.classList.remove('dark');
+        }
+        safeSetStorage(THEME_KEY, isDark ? 'dark' : 'light');
+      }
+
+      function initTheme() {
+        const savedTheme = safeGetStorage(THEME_KEY);
+        applyTheme(savedTheme === 'dark');
+      }
+
+      function getCounts(hw) {
+        let done = 0;
+        for (let i = 0; i < hw.cells.length; i++) {
+          if (hw.cells[i] === 2) done++;
+        }
+        return { done, total: hw.cells.length };
+      }
+
+      function getMissingHomeworksForSeat(cls, seatNumber) {
+        const idx = seatNumber - 1;
+        const missingList = [];
+        cls.homeworks.forEach((hw, hwIndex) => {
+          if (hw.cells[idx] !== 2) {
+            missingList.push({
+              id: hw.id,
+              label: hw.title.trim() || `第 ${hwIndex + 1} 項作業`
+            });
+          }
+        });
+        return missingList;
+      }
+
+      function getMarkSVG(status) {
+        if (status === 2) {
+          // 綠色勾勾（已繳交）
+          return `
+            <span class="cell-mark mark-done" aria-label="已繳交">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 13 9.5 18.5 20 6"></polyline>
+              </svg>
+            </span>
+          `;
+        }
+        return '';
+      }
+
+      function updateCellDOM(cellEl, seatNumber, status) {
+        cellEl.innerHTML = `<span class="cell-number">${seatNumber}</span>${getMarkSVG(status)}`;
+      }
+
+      function renderSeatLookup() {
+        const cls = getActiveClass();
+        const boxEl = document.getElementById('seatLookupBox');
+        const toggleBtn = document.getElementById('toggleSeatLookupBtn');
+        const pillsEl = document.getElementById('seatPills');
+        const detailEl = document.getElementById('seatDetailPanel');
+
+        if (!seatLookupOpen) {
+          boxEl.classList.add('is-hidden');
+          toggleBtn.textContent = '座號一覽';
+          return;
+        }
+
+        boxEl.classList.remove('is-hidden');
+        toggleBtn.textContent = '收合座號一覽';
+        pillsEl.innerHTML = '';
+
+        for (let seat = 1; seat <= cls.studentCount; seat++) {
+          const missingList = getMissingHomeworksForSeat(cls, seat);
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'seat-pill' + (selectedSeatNumber === seat ? ' is-selected' : '');
+          pill.innerHTML = `<span>${seat}</span>` + (missingList.length > 0 ? `<span class="seat-pill-badge">(${missingList.length})</span>` : '');
+          pill.addEventListener('click', () => {
+            selectedSeatNumber = selectedSeatNumber === seat ? null : seat;
+            renderSeatLookup();
+          });
+          pillsEl.appendChild(pill);
+        }
+
+        if (selectedSeatNumber === null) {
+          detailEl.style.display = 'none';
+          detailEl.innerHTML = '';
+          return;
+        }
+
+        const missingItems = getMissingHomeworksForSeat(cls, selectedSeatNumber);
+        detailEl.style.display = 'block';
+        detailEl.innerHTML = '';
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'seat-detail-title';
+        titleEl.textContent = `${selectedSeatNumber} 號 — 缺交作業清單（共 ${missingItems.length} 項）`;
+        detailEl.appendChild(titleEl);
+
+        if (missingItems.length === 0) {
+          const emptyMsg = document.createElement('p');
+          emptyMsg.className = 'seat-no-missing';
+          emptyMsg.textContent = '目前全部作業皆已繳交。';
+          detailEl.appendChild(emptyMsg);
+        } else {
+          const ul = document.createElement('ul');
+          ul.className = 'seat-missing-list';
+          missingItems.forEach((item) => {
+            const li = document.createElement('li');
+            const jumpBtn = document.createElement('button');
+            jumpBtn.type = 'button';
+            jumpBtn.className = 'seat-missing-item-btn';
+            jumpBtn.textContent = item.label;
+            jumpBtn.title = '點擊切換至該作業表格';
+            jumpBtn.addEventListener('click', () => {
+              cls.activeHomeworkId = item.id;
+              saveState();
+              renderAll();
+            });
+            li.appendChild(jumpBtn);
+            ul.appendChild(li);
+          });
+          detailEl.appendChild(ul);
+        }
+      }
+
+      function renderClassSection() {
+        const tabsEl = document.getElementById('classTabs');
+        const deleteClassBtn = document.getElementById('deleteClassBtn');
+        tabsEl.innerHTML = '';
+
+        classes.forEach((cls) => {
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = 'class-tab' + (cls.id === activeClassId ? ' is-active' : '');
+          tab.innerHTML = `<span></span><span class="class-tab-count">(${cls.studentCount}人)</span>`;
+          tab.firstElementChild.textContent = cls.name;
+          tab.addEventListener('click', () => {
+            if (activeClassId !== cls.id) {
+              activeClassId = cls.id;
+              selectedSeatNumber = null;
+              saveState();
+              renderAll();
+            }
+          });
+          tabsEl.appendChild(tab);
+        });
+
+        deleteClassBtn.style.display = classes.length > 1 ? 'inline-block' : 'none';
+        applyClassSectionState();
+        renderSeatLookup();
+      }
+
+      function syncStatsDOM(hw) {
+        const cls = getActiveClass();
+        const { done, total } = getCounts(hw);
+        const cardStats = document.querySelector(`.homework-card[data-id="${hw.id}"] .header-stats`);
+        if (cardStats) {
+          cardStats.innerHTML = `<span class="stat-done">✓ ${done}</span><span class="stat-total">/ ${total}</span>`;
+        }
+        const sideItem = document.querySelector(`.side-hw-item[data-id="${hw.id}"]`);
+        if (sideItem) {
+          const nameEl = sideItem.querySelector('.side-hw-name');
+          const countsEl = sideItem.querySelector('.side-hw-counts');
+          if (nameEl) {
+            const idx = cls.homeworks.findIndex((item) => item.id === hw.id);
+            nameEl.textContent = hw.title.trim() || `第 ${idx + 1} 項作業`;
+          }
+          if (countsEl) {
+            countsEl.innerHTML = `<span class="stat-done">✓ ${done}</span><span class="stat-total">/ ${total}</span>`;
+          }
+        }
+        if (seatLookupOpen) {
+          renderSeatLookup();
+        }
+      }
+
+      function renderSidePanel() {
+        const cls = getActiveClass();
+        const sideListEl = document.getElementById('sideHomeworkList');
+        sideListEl.innerHTML = '';
+
+        cls.homeworks.forEach((hw, hwIndex) => {
+          const { done, total } = getCounts(hw);
+          const isActive = hw.id === cls.activeHomeworkId;
+
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'side-hw-item' + (isActive ? ' is-active' : '');
+          item.dataset.id = hw.id;
+          item.addEventListener('click', () => {
+            if (cls.activeHomeworkId !== hw.id) {
+              cls.activeHomeworkId = hw.id;
+              saveState();
+              renderWorkspace();
+            }
+          });
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'side-hw-name';
+          nameEl.textContent = hw.title.trim() || `第 ${hwIndex + 1} 項作業`;
+
+          const countsEl = document.createElement('div');
+          countsEl.className = 'side-hw-counts';
+          countsEl.innerHTML = `<span class="stat-done">✓ ${done}</span><span class="stat-total">/ ${total}</span>`;
+
+          item.appendChild(nameEl);
+          item.appendChild(countsEl);
+          sideListEl.appendChild(item);
+        });
+      }
+
+      function renderWorkspace() {
+        const cls = getActiveClass();
+        const headingEl = document.getElementById('currentClassHeading');
+        headingEl.textContent = `${cls.name} — 作業繳交登記`;
+
+        const listEl = document.getElementById('homeworkList');
+        listEl.innerHTML = '';
+
+        const hwIndex = cls.homeworks.findIndex((item) => item.id === cls.activeHomeworkId);
+        const hw = cls.homeworks[hwIndex];
+
+        if (hw) {
+          const { done, total } = getCounts(hw);
+          const card = document.createElement('section');
+          card.className = 'homework-card';
+          card.dataset.id = hw.id;
+
+          // 上方品項輸入列
+          const headerRow = document.createElement('div');
+          headerRow.className = 'homework-header-row';
+
+          const titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.className = 'homework-title-input';
+          titleInput.placeholder = `輸入第 ${hwIndex + 1} 項作業品項（例如：國語習作第一課）`;
+          titleInput.value = hw.title;
+          titleInput.addEventListener('input', (e) => {
+            hw.title = e.target.value;
+            saveState();
+            syncStatsDOM(hw);
+          });
+
+          headerRow.appendChild(titleInput);
+
+          // 顯示已繳交人數／總人數
+          const statsEl = document.createElement('div');
+          statsEl.className = 'header-stats';
+          statsEl.innerHTML = `<span class="stat-done">✓ ${done}</span><span class="stat-total">/ ${total}</span>`;
+          headerRow.appendChild(statsEl);
+
+          if (cls.homeworks.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'header-action-btn';
+            delBtn.textContent = '刪除';
+            delBtn.addEventListener('click', () => {
+              cls.homeworks = cls.homeworks.filter((item) => item.id !== hw.id);
+              const nextIdx = Math.min(hwIndex, cls.homeworks.length - 1);
+              cls.activeHomeworkId = cls.homeworks[nextIdx].id;
+              saveState();
+              renderAll();
+            });
+            headerRow.appendChild(delBtn);
+          }
+
+          card.appendChild(headerRow);
+
+          // 依班級人數產生對應格數（6 欄排列）
+          const grid = document.createElement('div');
+          grid.className = 'grid-6x6';
+
+          const cellElements = [];
+
+          for (let i = 0; i < cls.studentCount; i++) {
+            const seatNumber = i + 1;
+            const cellBtn = document.createElement('button');
+            cellBtn.type = 'button';
+            cellBtn.className = 'cell';
+            cellBtn.setAttribute('aria-label', `${seatNumber} 號`);
+            updateCellDOM(cellBtn, seatNumber, hw.cells[i]);
+
+            cellBtn.addEventListener('click', () => {
+              // 0(空白/未繳交) <-> 2(綠勾勾/已繳交)
+              hw.cells[i] = hw.cells[i] === 2 ? 0 : 2;
+              updateCellDOM(cellBtn, seatNumber, hw.cells[i]);
+              saveState();
+              syncStatsDOM(hw);
+            });
+
+            cellElements.push(cellBtn);
+            grid.appendChild(cellBtn);
+          }
+
+          card.appendChild(grid);
+
+          // 表格右下角：「全班繳交」按鈕
+          const footer = document.createElement('div');
+          footer.className = 'card-footer';
+
+          const allDoneBtn = document.createElement('button');
+          allDoneBtn.type = 'button';
+          allDoneBtn.className = 'btn btn-all-done';
+          allDoneBtn.textContent = '全班繳交';
+          allDoneBtn.addEventListener('click', () => {
+            openAllDoneModal(hw, cellElements);
+          });
+
+          footer.appendChild(allDoneBtn);
+          card.appendChild(footer);
+
+          listEl.appendChild(card);
+        }
+
+        renderSidePanel();
+      }
+
+      function renderAll() {
+        ensureValidSelection();
+        renderClassSection();
+        renderWorkspace();
+      }
+
+      function openClassModal(mode) {
+        modalMode = mode;
+        const backdrop = document.getElementById('classModalBackdrop');
+        const titleEl = document.getElementById('classModalTitle');
+        const nameInput = document.getElementById('classNameInput');
+        const countInput = document.getElementById('classCountInput');
+        const errorEl = document.getElementById('classFormError');
+
+        errorEl.textContent = '';
+
+        if (mode === 'edit') {
+          const cls = getActiveClass();
+          titleEl.textContent = '編輯班級／科目';
+          nameInput.value = cls.name;
+          countInput.value = cls.studentCount;
+        } else {
+          titleEl.textContent = '新增班級／科目';
+          nameInput.value = '';
+          countInput.value = DEFAULT_STUDENT_COUNT;
+        }
+
+        backdrop.classList.add('is-open');
+        nameInput.focus();
+      }
+
+      function closeClassModal() {
+        document.getElementById('classModalBackdrop').classList.remove('is-open');
+      }
+
+      document.getElementById('addClassBtn').addEventListener('click', () => openClassModal('create'));
+      document.getElementById('editClassBtn').addEventListener('click', () => openClassModal('edit'));
+      document.getElementById('cancelClassModalBtn').addEventListener('click', closeClassModal);
+
+      document.getElementById('classModalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'classModalBackdrop') {
+          closeClassModal();
+        }
+      });
+
+      document.getElementById('classModalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameVal = document.getElementById('classNameInput').value.trim();
+        const countVal = parseInt(document.getElementById('classCountInput').value, 10);
+        const errorEl = document.getElementById('classFormError');
+
+        if (!nameVal) {
+          errorEl.textContent = '請輸入班級或科目名稱。';
+          return;
+        }
+        if (isNaN(countVal) || countVal < 1 || countVal > 60) {
+          errorEl.textContent = '班級人數請輸入 1 到 60 之間的數字。';
+          return;
+        }
+
+        if (modalMode === 'edit') {
+          const cls = getActiveClass();
+          cls.name = nameVal;
+          cls.studentCount = countVal;
+          cls.homeworks.forEach((hw) => {
+            hw.cells = normalizeCells(hw.cells, countVal);
+          });
+        } else {
+          const newCls = createClass(nameVal, countVal);
+          classes.push(newCls);
+          activeClassId = newCls.id;
+          selectedSeatNumber = null;
+        }
+
+        saveState();
+        closeClassModal();
+        renderAll();
+      });
+
+      function openDeleteClassModal() {
+        if (classes.length <= 1) return;
+        const cls = getActiveClass();
+        const msgEl = document.getElementById('deleteClassModalMessage');
+        msgEl.textContent = `是否確定要刪除「${cls.name}」的班級資料？（刪除後將無法復原該班所有作業紀錄）`;
+        document.getElementById('deleteClassModalBackdrop').classList.add('is-open');
+      }
+
+      function closeDeleteClassModal() {
+        document.getElementById('deleteClassModalBackdrop').classList.remove('is-open');
+      }
+
+      document.getElementById('deleteClassBtn').addEventListener('click', openDeleteClassModal);
+      document.getElementById('cancelDeleteClassBtn').addEventListener('click', closeDeleteClassModal);
+      document.getElementById('deleteClassModalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'deleteClassModalBackdrop') {
+          closeDeleteClassModal();
+        }
+      });
+
+      document.getElementById('confirmDeleteClassBtn').addEventListener('click', () => {
+        if (classes.length <= 1) {
+          closeDeleteClassModal();
+          return;
+        }
+        const idx = classes.findIndex((c) => c.id === activeClassId);
+        classes = classes.filter((c) => c.id !== activeClassId);
+        const nextIdx = Math.min(idx, classes.length - 1);
+        activeClassId = classes[nextIdx].id;
+        selectedSeatNumber = null;
+        saveState();
+        closeDeleteClassModal();
+        renderAll();
+      });
+
+      let pendingAllDoneTarget = null;
+
+      function openAllDoneModal(hw, cellElements) {
+        pendingAllDoneTarget = { hw, cellElements };
+        document.getElementById('allDoneModalBackdrop').classList.add('is-open');
+      }
+
+      function closeAllDoneModal() {
+        pendingAllDoneTarget = null;
+        document.getElementById('allDoneModalBackdrop').classList.remove('is-open');
+      }
+
+      document.getElementById('cancelAllDoneBtn').addEventListener('click', closeAllDoneModal);
+      document.getElementById('allDoneModalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'allDoneModalBackdrop') {
+          closeAllDoneModal();
+        }
+      });
+
+      document.getElementById('confirmAllDoneBtn').addEventListener('click', () => {
+        if (!pendingAllDoneTarget) {
+          closeAllDoneModal();
+          return;
+        }
+        const { hw, cellElements } = pendingAllDoneTarget;
+        hw.cells.fill(2);
+        cellElements.forEach((el, idx) => updateCellDOM(el, idx + 1, 2));
+        saveState();
+        syncStatsDOM(hw);
+        closeAllDoneModal();
+      });
+
+      document.getElementById('toggleSeatLookupBtn').addEventListener('click', () => {
+        seatLookupOpen = !seatLookupOpen;
+        renderSeatLookup();
+      });
+
+      document.getElementById('addHomeworkBtn').addEventListener('click', () => {
+        const cls = getActiveClass();
+        const newHw = createHomework('', cls.studentCount);
+        cls.homeworks.push(newHw);
+        cls.activeHomeworkId = newHw.id;
+        saveState();
+        renderAll();
+        const input = document.querySelector('.homework-title-input');
+        if (input) input.focus();
+      });
+
+      document.getElementById('sidePanelHeaderBtn').addEventListener('click', () => {
+        sidePanelCollapsed = !sidePanelCollapsed;
+        applySidePanelState();
+      });
+
+      document.getElementById('classSectionHeader').addEventListener('click', (e) => {
+        if (e.target.closest('.class-section-actions')) return;
+        classSectionCollapsed = !classSectionCollapsed;
+        applyClassSectionState();
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const isDark = !document.body.classList.contains('dark');
+        applyTheme(isDark);
+      });
+
+      function isRunningStandalone() {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true;
+      }
+
+      function detectPlatformHint() {
+        const ua = navigator.userAgent || '';
+        const platform = navigator.platform || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+        const isMac = /Mac/i.test(platform) && !isIOS;
+
+        if (isIOS) {
+          return {
+            title: '將小工具加到主畫面',
+            message: '請點擊 Safari 瀏覽器底部的「分享」圖示（方框向上箭頭），再選擇「加入主畫面」，就能像小工具一樣快速開啟並離線使用。'
+          };
+        }
+        if (isAndroid) {
+          return {
+            title: '加入書籤或安裝至手機桌面',
+            message: '可點擊瀏覽器右上角「⋮」選單選擇「安裝應用程式／加到主畫面」，或先「加入書籤」，方便日後快速開啟。'
+          };
+        }
+        return {
+          title: '加入書籤或安裝至桌面',
+          message: `可按下快捷鍵（${isMac ? 'Cmd + D' : 'Ctrl + D'}）將本頁「加入書籤」，或點擊網址列右側的「安裝」圖示固定到桌面快速開啟。`
+        };
+      }
+
+      function closeInstallHintModal() {
+        document.getElementById('installHintModalBackdrop').classList.remove('is-open');
+      }
+
+      function maybeShowInstallHint() {
+        if (isRunningStandalone()) return;
+        if (safeGetStorage(INSTALL_HINT_DISMISSED_KEY) === 'true') return;
+
+        const hint = detectPlatformHint();
+        document.getElementById('installHintTitle').textContent = hint.title;
+        document.getElementById('installHintMessage').textContent = hint.message;
+        document.getElementById('installHintModalBackdrop').classList.add('is-open');
+      }
+
+      document.getElementById('laterInstallHintBtn').addEventListener('click', closeInstallHintModal);
+      document.getElementById('dismissInstallHintBtn').addEventListener('click', () => {
+        safeSetStorage(INSTALL_HINT_DISMISSED_KEY, 'true');
+        closeInstallHintModal();
+      });
+      document.getElementById('installHintModalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'installHintModalBackdrop') {
+          closeInstallHintModal();
+        }
+      });
+
+      initTheme();
+      loadState();
+      applySidePanelState();
+      renderAll();
+      maybeShowInstallHint();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
