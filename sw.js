@@ -1,4 +1,4 @@
-const CACHE_NAME = 'homework-tracker-pwa-v4';
+const CACHE_NAME = 'homework-tracker-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
