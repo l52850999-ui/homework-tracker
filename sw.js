@@ -1,4 +1,4 @@
-const CACHE_NAME = 'homework-tracker-pwa-v6';
+const CACHE_NAME = 'homework-tracker-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,32 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  const isHtmlRequest =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/');
+
+  // HTML 頁面採用「網路優先」：有網路時一律抓最新版並更新快取，離線才讀快取
+  if (isHtmlRequest) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' })
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match('./index.html').then((cached) => cached || caches.match('./'))
+        )
+    );
+    return;
+  }
+
+  // 圖示與設定檔採用快取優先
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
